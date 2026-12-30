@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { boxes } from '../src/layout'
+import { boxes, scenery } from '../src/layout'
 import { flip, scramble, Raid, readSave, rules, sell, worth } from '../src/game'
 import { items, weights, roll } from '../src/items'
 const create = () => new Raid(readSave(null), [{ id: '101', pool: 1 }], () => 0.5)
@@ -38,11 +38,11 @@ test('格数不足不会消费露天物品或柜内物品', () => {
 })
 test('计时开关及限定掉落', () => {
   const r = new Raid(readSave(null), boxes, () => 0.04, false)
-  r.tick(600, false)
+  r.tick(1201, false)
   expect(r.status).toBe('playing')
   const timed = new Raid(readSave(null), [], () => 0.5, true)
-  expect(timed.time).toBe(600)
-  timed.tick(599, false)
+  expect(timed.time).toBe(1200)
+  timed.tick(1199, false)
   expect(timed.status).toBe('playing')
   timed.tick(1, false)
   expect(timed.status).toBe('failed')
@@ -100,12 +100,17 @@ test('超时与主动退出只清空本局，撤离同帧超时优先失败', ()
 test('40 格背包满格后不再收取新物品，暗室容器各自独立', () => {
   const r = new Raid(readSave(null), boxes, () => 0)
   const vault = boxes.filter((b) => b.room.id === '4A')
-  expect(vault).toHaveLength(8)
+  expect(vault).toHaveLength(3)
+  expect(scenery).toHaveLength(5)
+  for (const prop of scenery) {
+    expect(r.boxes.has(prop.id)).toBe(false)
+    expect(r.scans.has(prop.id)).toBe(false)
+  }
   expect(r.boxes.size).toBe(boxes.length)
   expect(vault.every((b) => b.pool === 2)).toBe(true)
-  expect([...r.loose.keys()].filter((k) => k.startsWith('4A-'))).toHaveLength(6)
+  expect([...r.loose.keys()].filter((k) => k.startsWith('4A-'))).toHaveLength(2)
   r.bag = ['si', 'hou', ...Array(26).fill('card')]
-  expect(r.pick('4A-seal')).toBe(true)
+  expect(r.pick('4A-cube')).toBe(true)
   expect(r.space).toBe(40)
   expect(r.pick('4A-gpu')).toBe(false)
   expect(r.loose.has('4A-gpu')).toBe(true)

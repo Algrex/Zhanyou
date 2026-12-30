@@ -5,6 +5,7 @@ import {
   depth,
   exit,
   floorBoxes,
+  scenery,
   floorRooms,
   hall,
   height,
@@ -247,6 +248,7 @@ export function build(scene: T.Scene) {
         if (panel) doors.set(r, panel)
         targets.push({ p: pos(r.door, 1.43, r.side * r.wall), floor: f, door: r, label: r.id + ' ' + r.name })
       }
+      for (const prop of scenery) if (prop.floor === f && prop.wing === w) container(b, prop, false)
       for (const box of floorBoxes[f].filter((r) => r.wing === w)) {
         const { s, t, kind, y } = box,
           d = front(box)
@@ -572,7 +574,7 @@ function furnish(b: Build, q: Prop) {
   if (kind === 'container' || kind === 'plant') return
   box(s, kind === 'plinth' ? 0.048 : 0.039, t, w + 0.4, 0.002, d + 0.5, shadow)
   if (kind === 'oldDesk') return metalDesk(b, s, t, w)
-  if (kind === 'plinth') return plinth(b, s, t)
+  if (kind === 'plinth' || kind === 'ornament') return plinth(b, s, t, kind === 'ornament')
   if (kind === 'shelf') {
     for (const j of [-1, 1]) box(s, 1.21, t + j * (d / 2 - 0.025), w, 2.4, 0.05, wood)
     for (let i = 0; i < 5; i++) box(s, 0.12 + i * 0.5, t, w, 0.06, d, woodPanel)
@@ -609,7 +611,7 @@ function furnish(b: Build, q: Prop) {
 function front(q: Box) {
   return q.room.id === secretId && q.t < 4 ? -1 : Math.sign(q.t)
 }
-function container(b: Build, q: Box) {
+function container(b: Build, q: Box, interactive = true) {
   if (q.kind === 8) {
     b.signboard(q.s, 2.36, 3.04, 0.68, 1, '保管柜', '', '#211e17', '#ffd27a')
     b.block(q.s, 2.19, 3.01, 1.52, 0.037, 0.044, '#ffd776', true)
@@ -658,8 +660,8 @@ function container(b: Build, q: Box) {
         0.02,
         0.042,
         0.02,
-        '#76c7b8',
-        true,
+        interactive ? '#76c7b8' : dark,
+        interactive,
       )
     body(-0.125, h * 0.43, -0.28, 0.04, 0.37, 0.06, silver)
   } else {
@@ -669,6 +671,7 @@ function container(b: Build, q: Box) {
   if (q.room.id === secretId) {
     for (const k of [-1, 1]) body(k * 0.286, h / 2, -0.25, 0.032, h, 0.037, '#b38a55')
   }
+  if (!interactive) return
   body(0, h + 0.026, -0.205, 0.45, 0.048, 0.022, '#ffcd4e', true)
   b.signboard(s, y + h * 0.78, t - 0.284 * d, 0.5, -d, sources[kind], '', '#142631', '#ffda74')
 }

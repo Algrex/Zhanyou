@@ -1,6 +1,7 @@
+import { drops, type Box } from './layout'
 import { byId, roll, searchSeconds } from './items'
 export const rules = {
-  duration: 600,
+  duration: 20 * 60,
   capacity: 40,
   columns: 8,
   timed: import.meta.env.VITE_TIMED !== 'false',
@@ -26,7 +27,6 @@ export function sell(save: Save, id?: string) {
   save.cash += amount
   return amount
 }
-import { drops, type Box } from './layout'
 export const used = (bag: string[]) => bag.reduce((n, id) => n + byId.get(id)!.size, 0)
 export function flip(board: number, i: number) {
   const x = i % 3,
@@ -45,6 +45,19 @@ export function scramble(random = Math.random) {
 }
 type Scan = { next: number; elapsed: number }
 type Source = Pick<Box, 'id' | 'pool'> & Partial<Box>
+function contents(kind: number | undefined, pool: number, ownsDing: boolean, random: () => number) {
+  // The nine-slot relic has its own cabinet; a collection never gains duplicate relics.
+  if (kind === 7 && !ownsDing) return ['si']
+  let min = 1,
+    max = 3
+  if (kind === 7) {
+    min = 4
+    max = 5
+  } else if (kind === 0 || (kind === 8 && ownsDing)) min = 2
+  else if (kind !== undefined && [2, 3, 4, 6, 8].includes(kind)) max = 2
+  const count = min + Math.floor(random() * (max - min + 1))
+  return Array.from({ length: count }, () => roll(pool, random))
+}
 export class Raid {
   bag: string[] = []
   boxes = new Map<string, string[]>()
@@ -64,16 +77,13 @@ export class Raid {
   ) {
     this.time = timed ? rules.duration : Infinity
     this.board = this.initial = scramble(random)
+    const ownsDing = save.stock.includes('si')
     for (const { id, pool, kind, room } of containers) {
-      const list = Array.from(
-        { length: kind === 6 ? 2 + Math.floor(random() * 2) : 3 + Math.floor(random() * 4) },
-        () => roll(pool, random),
-      )
+      const list = contents(kind, pool, ownsDing, random)
       if (kind === 0 && room?.name === '辅导员办公室') {
         const n = random()
-        if (n < 0.68) list[1] = (n < 0.1 ? 'approved' : 'leave') + room.floor
+        if (n < 0.63) list[1] = (n < 0.05 ? 'approved' : 'leave') + room.floor
       }
-      if (kind === 7 && !save.stock.includes('si')) list[1] = 'si'
       this.boxes.set(id, list)
       this.scans.set(id, { next: 0, elapsed: 0 })
     }

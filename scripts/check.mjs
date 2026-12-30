@@ -64,7 +64,7 @@ try {
     }
   })
   await page.goto('http://127.0.0.1:5173/')
-  assert.match(await page.locator('.meta').innerText(), /10:00/)
+  assert.match(await page.locator('.meta').innerText(), /20:00/)
   await shot('menu')
   await click('catalog')
   await shot('catalog')
@@ -196,6 +196,16 @@ try {
   assert.ok(music.loop && !voice.loop && music.t > voice.t && voice.t > 0)
   assert.ok(voice.at - music.at >= 1000 && voice.at - music.at <= 3000)
   await shot('landed')
+  assert.equal(
+    await walk(
+      [
+        [1, 5.69, 5.42],
+        [1, 4.63, 5.42],
+      ],
+      [1, 4.63, 6.31, 0.77],
+    ),
+    undefined,
+  )
   assert.match(
     await walk(
       [
@@ -230,7 +240,7 @@ try {
   await shot('vault')
   await press('f')
   await page.locator('[aria-label="司母戊鼎"]').waitFor({ timeout: 5000 })
-  await click('take:1')
+  await click('take:0')
   await shot('bronze')
   await press('Tab')
   assert.match(

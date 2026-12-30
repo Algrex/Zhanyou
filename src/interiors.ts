@@ -363,12 +363,18 @@ export function treasury(b: Build) {
       }
     }
 }
-export function plinth(b: Build, s: number, t: number) {
+export function plinth(b: Build, s: number, t: number, ornament = false) {
   const box = b.block.bind(b)
   box(s, 0.51, t, 0.57, 0.97, 0.57, ink)
   for (const y of [0.11, 0.18, 0.85, 0.94]) box(s, y, t, 0.61, 0.052, 0.61, gold)
   box(s, 0.993, t, 0.64, 0.063, 0.64, walnut)
-  box(s, 1.03, t, 0.51, 0.02, 0.51, '#f8b958', true)
+  if (ornament) {
+    box(s, 1.065, t, 0.37, 0.08, 0.37, ink)
+    for (let j = -2; j <= 2; j++) {
+      const h = 0.68 - 0.09 * Math.abs(j)
+      box(s + j * 0.055, 1.1 + h / 2, t, 0.035, h, 0.13, gold)
+    }
+  } else box(s, 1.03, t, 0.51, 0.02, 0.51, '#f8b958', true)
   for (const k of [-1, 1]) {
     box(s + k * 0.274, 0.517, t, 0.031, 0.63, 0.591, gold)
     box(s + k * 0.292, 0.517, t, 0.022, 0.58, 0.5, ink)

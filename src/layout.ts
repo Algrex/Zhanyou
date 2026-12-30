@@ -67,7 +67,8 @@ export const corner = { s: 6.53, t: 6.82 },
   hatch = { s: 5.69, t: 6.51, half: 0.57 }
 export const secretId = '4A'
 export const rooms: Room[] = [],
-  boxes: Box[] = []
+  boxes: Box[] = [],
+  scenery: Box[] = []
 const labs = [[1, 2, 4, 6, 8], [1, 4], [1, 2, 3, 5, 7], [], []]
 function addRoom(room: Room) {
   rooms.push(room)
@@ -81,7 +82,9 @@ function addRoom(room: Room) {
   }
   function container(kind: number, x: number, z: number, y = 0, suffix = '') {
     const pool = [0, 1, 2, 1, 1, 0, 0, 2, 2][kind]
-    boxes.push({
+    const interactive = !secret || kind === 7 || kind === 8
+    const collection = interactive ? boxes : scenery
+    collection.push({
       id: (!secret && [0, 1].includes(kind)) || kind === 7 ? id : id + '-' + kind + suffix,
       floor,
       wing,
@@ -114,13 +117,11 @@ function addRoom(room: Room) {
     container(5, -2.48, 6.55)
     container(3, 2.74, 3.55)
     container(1, -2.74, 3.55)
-    for (const [i, item] of ['medal', 'cube', 'seal', 'gpu'].entries()) {
+    for (const [i, item] of [null, 'cube', 'gpu', null].entries()) {
       const x = -2.05 + i * 1.38
-      prop('plinth', x, 4.43, 0.63, 0.63)
-      loose(item, x, 4.43, 1.03)
+      prop(item ? 'plinth' : 'ornament', x, 4.43, 0.63, 0.63)
+      if (item) loose(item, x, 4.43, 1.03)
     }
-    loose('pen', -2.48, 6.54, 0.8)
-    loose('core', -1.23, 6.52, 1.27)
     return
   }
   const edge = size / 2 - 0.43
@@ -143,7 +144,7 @@ function addRoom(room: Room) {
       0.15,
       3.38,
       0.82,
-      lab ? 0.66 : name === '老师办公室' ? 0.26 : 1,
+      lab ? 0.66 : name === '老师办公室' ? 0.12 : 1,
     )
     container(6, 1.48, 3.43, 0.82)
     if (lab) {
