@@ -51,7 +51,7 @@ test('计时开关及限定掉落', () => {
   expect(r.boxes.get('519')).toContain('approved5')
   expect(r.loose.get('124-radar')).toBe('radar')
   const stored = new Raid({ stock: ['si'], cash: 0 }, boxes, () => 0.4)
-  expect([...stored.boxes.values()].flat()).not.toContain('si')
+  expect(stored.boxes.get('4A')).toEqual(['si'])
   expect(stored.boxes.get('219')).toContain('leave2')
 })
 test('九灯开关初始未完成且总有解', () => {
@@ -114,4 +114,25 @@ test('40 格背包满格后不再收取新物品，暗室容器各自独立', ()
   expect(r.space).toBe(40)
   expect(r.pick('4A-gpu')).toBe(false)
   expect(r.loose.has('4A-gpu')).toBe(true)
+})
+
+test('连续带出司母戊鼎，每局仅可从暗室密码柜拾取一次', () => {
+  const save = readSave(null)
+  const cabinet = boxes.find((b) => b.room.id === '4A' && b.kind === 7)!
+  for (let i = 0; i < 6; i++) {
+    const r = new Raid(save, boxes)
+    expect([...r.boxes.values()].flat().filter((id) => id === 'si')).toHaveLength(1)
+    expect(r.boxes.get(cabinet.id)).toEqual(['si'])
+    expect([...r.loose.values()]).not.toContain('si')
+    expect(scenery.every((b) => !r.boxes.has(b.id))).toBe(true)
+    r.advance(cabinet.id, 1.25)
+    r.bag = Array(32).fill('book')
+    expect(r.take(cabinet.id, 0)).toBe(false)
+    r.bag.pop()
+    expect(r.take(cabinet.id, 0)).toBe(true)
+    expect(r.take(cabinet.id, 0)).toBe(false)
+    expect(r.space).toBe(40)
+    r.tick(3, true)
+    expect(save.stock.filter((id) => id === 'si')).toHaveLength(i + 1)
+  }
 })

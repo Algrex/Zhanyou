@@ -52,6 +52,9 @@ await page.route('**/src/main.ts*', async (route) => {
 const walk = (points, look) => page.evaluate(([a, b]) => window.walk(a, b), [points, look])
 try {
   await page.addInitScript(() => {
+    // Reproduce a returning player's collection in this isolated browser context.
+    if (!localStorage.getItem('zhanyou.storage.v1'))
+      localStorage.setItem('zhanyou.storage.v1', JSON.stringify({ stock: ['si'], cash: 0 }))
     window.tracks = []
     const NativeAudio = window.Audio
     window.Audio = class extends NativeAudio {
@@ -369,6 +372,7 @@ try {
   assert.ok(await page.evaluate(() => window.tracks.every(({ track }) => track.paused)))
   await page.reload()
   await click('stock')
+  assert.equal(await page.locator('[data-act="sale:si"] em').innerText(), '×2')
   assert.ok((await page.locator('.item').count()) >= 3)
   await click('sellAll')
   await click('sell')

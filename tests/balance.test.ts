@@ -19,6 +19,7 @@ function sample(collected: boolean) {
     const route = [...selected, '5A', secretId]
     const containers = boxes.filter((b) => route.includes(b.room.id))
     const raid = new Raid({ stock: collected ? ['si'] : [], cash: 0 }, containers, random)
+    if (raid.boxes.get(secretId)?.[0] !== 'si') throw Error('本局密码柜缺少司母戊鼎')
     const groups: string[][] = [[], [], [], []]
     for (const b of containers) groups[Math.min(3, route.indexOf(b.room.id))].push(...raid.boxes.get(b.id)!)
     for (const d of drops) {
@@ -52,5 +53,41 @@ test.each([false, true])('四房路线，仓库已收藏鼎 %s', (collected) => 
   expect(result.mean).toBeGreaterThanOrEqual(rules.capacity)
   expect(result.mean).toBeLessThanOrEqual(rules.capacity + 6)
   expect(result.median).toBeGreaterThanOrEqual(rules.capacity)
-  expect(result.reds).toBeLessThan(0.65)
+  expect(result.reds).toBeGreaterThan(0)
+})
+
+test('全楼按地图开放房间统计随机红装，暗室归入校长室，不含每局必刷鼎', () => {
+  const runs = 10000
+  const roomCount = rooms.filter((r) => r.active && r.id !== secretId).length
+  expect(roomCount).toBe(24)
+  let seed = 3657
+  const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  let reds = 0,
+    gold = 0,
+    purple = 0,
+    relics = 0
+  function count(id: string) {
+    if (id === 'si') {
+      relics++
+      return
+    }
+    const rank = byId.get(id)!.rank
+    if (rank === 4) reds++
+    if (rank === 3) gold++
+    if (rank === 2) purple++
+  }
+  for (let i = 0; i < runs; i++) {
+    const raid = new Raid({ cash: 0, stock: i % 2 === 0 ? ['si'] : [] }, boxes, random)
+    for (const list of raid.boxes.values()) list.forEach(count)
+    raid.loose.forEach(count)
+  }
+  const average = reds / (runs * roomCount)
+  console.log({
+    runs,
+    roomCount,
+    redsPerRoom: average,
+    perRaid: { reds: reds / runs, gold: gold / runs, purple: purple / runs, relics: relics / runs },
+  })
+  expect(relics).toBe(runs)
+  expect(Math.abs(average - 0.65)).toBeLessThan(0.015)
 })

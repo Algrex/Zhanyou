@@ -45,15 +45,12 @@ export function scramble(random = Math.random) {
 }
 type Scan = { next: number; elapsed: number }
 type Source = Pick<Box, 'id' | 'pool'> & Partial<Box>
-function contents(kind: number | undefined, pool: number, ownsDing: boolean, random: () => number) {
-  // The nine-slot relic has its own cabinet; a collection never gains duplicate relics.
-  if (kind === 7 && !ownsDing) return ['si']
+function contents(kind: number | undefined, pool: number, random: () => number) {
+  // One per raid, regardless of how many previous extractions are in storage.
+  if (kind === 7) return ['si']
   let min = 1,
     max = 3
-  if (kind === 7) {
-    min = 4
-    max = 5
-  } else if (kind === 0 || (kind === 8 && ownsDing)) min = 2
+  if (kind === 0) min = 2
   else if (kind !== undefined && [2, 3, 4, 6, 8].includes(kind)) max = 2
   const count = min + Math.floor(random() * (max - min + 1))
   return Array.from({ length: count }, () => roll(pool, random))
@@ -77,9 +74,8 @@ export class Raid {
   ) {
     this.time = timed ? rules.duration : Infinity
     this.board = this.initial = scramble(random)
-    const ownsDing = save.stock.includes('si')
     for (const { id, pool, kind, room } of containers) {
-      const list = contents(kind, pool, ownsDing, random)
+      const list = contents(kind, pool, random)
       if (kind === 0 && room?.name === '辅导员办公室') {
         const n = random()
         if (n < 0.63) list[1] = (n < 0.05 ? 'approved' : 'leave') + room.floor
